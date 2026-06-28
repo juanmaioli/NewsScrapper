@@ -168,7 +168,7 @@
       }
     </style>
   </head>
-  <body class="container-fluid" data-theme="dark">
+  <body class="container-fluid" data-theme="dark" data-bs-theme="dark">
       <!-- Header Hero -->
   <div class="hero-section text-center shadow mb-5">
     <div class="container position-relative">
@@ -180,27 +180,20 @@
       <div class="col-md-8">
         <!-- Panel de Configuración de Voz -->
         <div class="row mt-1 justify-content-center align-items-center opacity-75" style="transition: opacity 0.3s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.75'">
-          <div class="col">
+          <div class="col-md-5">
             <div class="input-group input-group-sm">
               <span class="input-group-text border-0 bg-transparent">🎙️ Voz</span>
               <select id="voiceSelect" class="form-select border-0 bg-transparent fw-bold text-decoration-underline"></select>
             </div>
           </div>
-          <div class="col">
+          <div class="col-md-5">
             <div class="d-flex align-items-center gap-2">
               <small class="text-nowrap">⏩ Vel:</small>
-              <input type="range" id="rateRange" class="form-range" min="0.5" max="2" step="0.1" value="1.2">
+              <input type="range" id="rateRange" class="form-range" min="0.5" max="2.5" step="0.1" value="1.1">
               <small id="rateValue" class="fw-bold">1.1</small>
             </div>
           </div>
-          <div class="col">
-            <div class="d-flex align-items-center gap-2">
-              <small class="text-nowrap">🎵 Tono:</small>
-              <input type="range" id="pitchRange" class="form-range" min="0.5" max="2" step="0.1" value="1.2">
-              <small id="pitchValue" class="fw-bold">1.0</small>
-            </div>
-          </div>
-          <div class="col text-center">
+          <div class="col-md-2 text-center">
             <button class="btn btn-sm btn-outline-night border-0" onclick="probarVoz()" title="Probar voz">▶️ Escuchar</button>
           </div>
         </div>
@@ -276,7 +269,7 @@
         <div class="modal-content" style="background-color: var(--bg-color); color: var(--text-color);">
           <div class="modal-header border-bottom-0">
             <h5 class="modal-title" id="modalLecturaLabel">Escuchando Noticia</h5>
-            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close" id="btnCerrarModal"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" id="btnCerrarModal"></button>
           </div>
           <div class="modal-body text-center p-5">
             <div class="container" style="max-width: 800px;">
@@ -307,6 +300,9 @@
             <button id="btnEscucharTodoResumen" class="btn btn-darkmagenta fw-bold border-0 rounded-pill ms-3" style="display: none;" onclick="escucharTodoElResumen()">
               🔊 Escuchar resumen completo
             </button>
+            <button id="btnDescargarTodoResumen" class="btn btn-success fw-bold border-0 rounded-pill ms-2" style="display: none;" onclick="descargarTodoElResumenMP3()">
+              📥 Descargar MP3 completo
+            </button>
             <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body p-4">
@@ -326,56 +322,92 @@
       </div>
     </div>
 
+    <!-- Overlay de Carga para Descargas MP3 -->
+    <div id="downloadLoader" class="position-fixed top-0 start-0 w-100 h-100 d-none justify-content-center align-items-center flex-column text-white" style="background: rgba(0, 0, 0, 0.85); z-index: 2000; backdrop-filter: blur(4px); transition: opacity 0.3s;">
+      <div class="spinner-border text-success mb-3" role="status" style="width: 3.5rem; height: 3.5rem;">
+        <span class="visually-hidden">Procesando...</span>
+      </div>
+      <h4 class="fw-bold m-0 text-success">Generando Audio MP3...</h4>
+      <p class="small text-secondary mt-1">Por favor, espera unos segundos mientras Kokoro procesa la noticia.</p>
+    </div>
+
     <!-- Bootstrap JS-->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
 
     <script>
-      // Variables globales para voces
-      let voices = [];
+      // Variables globales para la reproducción con Kokoro
+      let ttsAudio = null;
       const voiceSelect = document.getElementById('voiceSelect');
       const rateRange = document.getElementById('rateRange');
-      const pitchRange = document.getElementById('pitchRange');
       const rateValue = document.getElementById('rateValue');
-      const pitchValue = document.getElementById('pitchValue');
 
       function loadVoices() {
-        voices = window.speechSynthesis.getVoices();
         voiceSelect.innerHTML = '';
+        const kokoroVoices = [
+          { name: 'em_santa', label: '🎅 Santa (em_santa)' },
+          { name: 'em_alex', label: '👨 Alex (em_alex)' },
+          { name: 'ef_dora', label: '👩 Dora (ef_dora)' }
+        ];
 
-        // Filtrar solo voces en español para que sea más fácil elegir
-        const spanishVoices = voices.filter(v => v.lang.startsWith('es'));
-
-        spanishVoices.forEach((voice, i) => {
+        kokoroVoices.forEach((voice) => {
           const option = document.createElement('option');
-          option.textContent = `${voice.name} (${voice.lang})`;
+          option.textContent = voice.label;
           option.value = voice.name;
-          // Intentar preseleccionar Argentina o la primera en español
-          if (voice.lang === 'es-US') option.selected = true;
+          if (voice.name === 'em_santa') option.selected = true; // Por defecto
           voiceSelect.appendChild(option);
         });
-
-        // Si no hay voces en español cargadas todavía (a veces tarda en Chrome), reintentar
-        if (spanishVoices.length === 0) {
-          setTimeout(loadVoices, 100);
-        }
       }
 
       // Eventos para actualizar etiquetas de rango
       rateRange.oninput = () => rateValue.innerText = rateRange.value;
-      pitchRange.oninput = () => pitchValue.innerText = pitchRange.value;
 
-      // Cargar voces cuando cambien o al inicio
-      window.speechSynthesis.onvoiceschanged = loadVoices;
+      // Cargar las voces de Kokoro
       loadVoices();
 
-      function probarVoz() {
-        window.speechSynthesis.cancel();
-        const testUtterance = new SpeechSynthesisUtterance("Probando la configuración de voz en News Scrapper.");
-        const selectedVoice = voices.find(v => v.name === voiceSelect.value);
-        if (selectedVoice) testUtterance.voice = selectedVoice;
-        testUtterance.rate = rateRange.value;
-        testUtterance.pitch = pitchRange.value;
-        window.speechSynthesis.speak(testUtterance);
+      async function hablarTextoKokoro(texto, voice, speed) {
+        if (ttsAudio) {
+          ttsAudio.pause();
+          ttsAudio = null;
+        }
+
+        const response = await fetch('/api/tts', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ input: texto, voice, speed })
+        });
+
+        if (!response.ok) {
+          throw new Error('Error al obtener la voz de Kokoro');
+        }
+
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        ttsAudio = new Audio(url);
+        ttsAudio.dataset.blobUrl = url;
+
+        return ttsAudio;
+      }
+
+      async function probarVoz() {
+        if (ttsAudio) {
+          ttsAudio.pause();
+          ttsAudio = null;
+        }
+        
+        try {
+          const voice = voiceSelect.value;
+          const speed = rateRange.value;
+          const audio = await hablarTextoKokoro("Probando la configuración de voz con Kokoro.", voice, speed);
+          audio.play();
+          audio.onended = () => {
+            URL.revokeObjectURL(audio.dataset.blobUrl);
+          };
+        } catch (e) {
+          console.error('Error al reproducir audio de Kokoro:', e);
+          alert('Error al reproducir audio de Kokoro. Asegurate de que el contenedor de Docker esté iniciado en el puerto 8880.');
+        }
       }
 
       // Carga inicial
@@ -437,6 +469,7 @@
           const botones = `
             <div class="d-flex gap-1 justify-content-end">
               <button onclick="leerNoticia(${i})" class="btn btn-outline-night btn-sm" title="Escuchar noticia">🔊</button>
+              <button onclick="descargarNoticiaMP3(${i})" class="btn btn-outline-success btn-sm" title="Descargar MP3">📥</button>
               <a href='${noticia.link}' class="btn btn-outline-primary btn-sm" target="_blank">Ver</a>
               <a href='https://www.google.com/search?q=${encodeURIComponent(noticia.titular)}' class="btn btn-outline-info btn-sm" target="_blank">Buscar</a>
             </div>`
@@ -505,9 +538,8 @@
           ? `<img src="${noticia.imagen}" class="img-fluid rounded shadow-lg" style="max-height: 400px;" onerror="this.src='./img/No-Image-Placeholder.svg'">`
           : '';
 
-        // Ajustar botón de cierre según el tema
-        const isDark = document.body.getAttribute('data-theme') === 'dark';
-        btnCerrar.className = isDark ? 'btn-close btn-close-white' : 'btn-close';
+        // Asegurar la clase estándar para que Bootstrap 5.3 maneje el color por tema
+        btnCerrar.className = 'btn-close';
 
         // Preparar fragmentos y Spans
         const audioChunks = [];
@@ -536,7 +568,10 @@
         addTextToModal(noticia.articulo, containers.cuerpo);
 
         // Detener cualquier lectura previa
-        window.speechSynthesis.cancel();
+        if (ttsAudio) {
+          ttsAudio.pause();
+          ttsAudio = null;
+        }
 
         window.lastReadIndex = index;
         let chunkIndex = 0;
@@ -547,13 +582,16 @@
 
         // Manejo de cierre manual
         modalEl.addEventListener('hidden.bs.modal', function handler() {
-          window.speechSynthesis.cancel();
+          if (ttsAudio) {
+            ttsAudio.pause();
+            ttsAudio = null;
+          }
           window.lastReadIndex = null;
           manualClose = true;
           modalEl.removeEventListener('hidden.bs.modal', handler);
         });
 
-        function hablarSiguienteChunk() {
+        async function hablarSiguienteChunk() {
           if (manualClose || chunkIndex >= audioChunks.length || window.lastReadIndex !== index) {
             if (!manualClose && chunkIndex >= audioChunks.length) {
               const currentModal = bootstrap.Modal.getInstance(modalEl);
@@ -570,28 +608,40 @@
           // Scroll suave hacia el texto activo si no es visible
           currentSpan.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
-          const utterance = new SpeechSynthesisUtterance(audioChunks[chunkIndex]);
+          try {
+            const selectedVoiceName = document.getElementById('voiceSelect').value;
+            const selectedSpeed = document.getElementById('rateRange').value;
 
-          // Aplicar configuración personalizada
-          const selectedVoiceName = document.getElementById('voiceSelect').value;
-          const selectedVoice = voices.find(v => v.name === selectedVoiceName);
-          if (selectedVoice) utterance.voice = selectedVoice;
+            const audio = await hablarTextoKokoro(audioChunks[chunkIndex], selectedVoiceName, selectedSpeed);
+            
+            // Si el modal se cerró o se cambió de noticia mientras se descargaba el audio, cancelar la reproducción
+            if (manualClose || window.lastReadIndex !== index) {
+              audio.pause();
+              URL.revokeObjectURL(audio.dataset.blobUrl);
+              if (ttsAudio === audio) ttsAudio = null;
+              return;
+            }
 
-          utterance.rate = document.getElementById('rateRange').value;
-          utterance.pitch = document.getElementById('pitchRange').value;
+            audio.onended = () => {
+              URL.revokeObjectURL(audio.dataset.blobUrl);
+              chunkIndex++;
+              hablarSiguienteChunk();
+            };
 
-          utterance.onend = () => {
+            audio.onerror = (e) => {
+              console.error('Error al reproducir el chunk de audio:', e);
+              URL.revokeObjectURL(audio.dataset.blobUrl);
+              chunkIndex++;
+              hablarSiguienteChunk();
+            };
+
+            audio.play();
+          } catch (err) {
+            console.error('Error en TTS con Kokoro:', err);
+            // Fallback: si falla Kokoro, avanzar al siguiente chunk para no quedar trabado
             chunkIndex++;
-            hablarSiguienteChunk();
-          };
-
-          utterance.onerror = (e) => {
-            console.error('Error en TTS:', e);
-            chunkIndex++;
-            hablarSiguienteChunk();
-          };
-
-          window.speechSynthesis.speak(utterance);
+            setTimeout(hablarSiguienteChunk, 1000);
+          }
         }
 
         setTimeout(hablarSiguienteChunk, 150);
@@ -607,6 +657,7 @@
 
       function setTheme(theme) {
         document.body.setAttribute('data-theme', theme);
+        document.body.setAttribute('data-bs-theme', theme);
         localStorage.setItem('theme', theme);
         document.getElementById('checkbox').checked = (theme === 'dark');
       }
@@ -632,6 +683,7 @@
         const loader = document.getElementById('resumenConsolidadoLoader');
         const content = document.getElementById('resumenConsolidadoContent');
         const btnEscucharTodo = document.getElementById('btnEscucharTodoResumen');
+        const btnDescargarTodo = document.getElementById('btnDescargarTodoResumen');
         
         loader.style.display = 'block';
         loader.querySelector('h4').innerText = 'Consolidando portadas en vivo...';
@@ -640,6 +692,7 @@
         content.style.display = 'flex';
         content.innerHTML = '';
         btnEscucharTodo.style.display = 'none';
+        btnDescargarTodo.style.display = 'none';
         
         bsModal.show();
         
@@ -665,6 +718,7 @@
                     <small class="text-secondary">${n.fechaArticulo || timeConverter(n.fechaObtenido)}</small>
                     <div class="d-flex gap-2">
                       <button class="btn btn-outline-night btn-sm" onclick="escucharNoticiaConsolidada(${index})" title="Escuchar noticia">🔊 Escuchar</button>
+                      <button class="btn btn-outline-success btn-sm" onclick="descargarNoticiaConsolidadaMP3(${index})" title="Descargar MP3">📥 Descargar</button>
                       <a href="${n.link}" target="_blank" class="btn btn-outline-light btn-sm">Original ↗️</a>
                     </div>
                   </div>
@@ -719,6 +773,7 @@
           content.innerHTML = '<div class="col-12 text-center my-5"><h4 class="text-secondary">No se pudo obtener ninguna noticia en tiempo real.</h4></div>';
         } else {
           btnEscucharTodo.style.display = 'inline-block';
+          btnDescargarTodo.style.display = 'inline-block';
         }
       }
 
@@ -738,6 +793,12 @@
 
       function escucharTodoElResumen() {
         if (!window.consolidatedNews || window.consolidatedNews.length === 0) return;
+        
+        // Ocultar el modal de resumen para ver el texto que se lee
+        const modalResumen = bootstrap.Modal.getInstance(document.getElementById('modalResumenConsolidado'));
+        if (modalResumen) {
+          modalResumen.hide();
+        }
         
         const textoConsolidado = window.consolidatedNews.map((n) => {
           const medioLabel = n.medio || 'Medio Desconocido';
@@ -762,6 +823,86 @@
           modalEl.removeEventListener('hidden.bs.modal', restoreHandler);
         };
         modalEl.addEventListener('hidden.bs.modal', restoreHandler);
+      }
+
+      async function descargarTextoComoMP3(texto, medio, fecha, titular) {
+        const voice = document.getElementById('voiceSelect').value;
+        const speed = document.getElementById('rateRange').value;
+        const loader = document.getElementById('downloadLoader');
+
+        if (loader) {
+          loader.classList.remove('d-none');
+          loader.classList.add('d-flex');
+        }
+
+        console.log('Generando descarga MP3 con Kokoro...');
+
+        try {
+          const response = await fetch('/api/tts/download', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ text: texto, voice, speed })
+          });
+
+          if (!response.ok) throw new Error('Error en la generación del MP3');
+
+          const blob = await response.blob();
+          const url = URL.createObjectURL(blob);
+          
+          const cleanMedio = medio.replace(/[\\/:*?"<>|]/g, "").trim();
+          const cleanFecha = (fecha || "").replace(/[\\/:*?"<>|]/g, "-").trim();
+          const cleanTitular = titular.replace(/[\\/:*?"<>|]/g, "").trim();
+          
+          const filename = `${cleanMedio} - ${cleanFecha} - ${cleanTitular}.mp3`;
+
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          console.log(`Descarga finalizada: ${filename}`);
+        } catch (e) {
+          console.error(e);
+          alert('Hubo un error al intentar descargar el MP3 de la noticia.');
+        } finally {
+          if (loader) {
+            loader.classList.remove('d-flex');
+            loader.classList.add('d-none');
+          }
+        }
+      }
+
+      function descargarNoticiaMP3(index) {
+        if (!window.currentNews || !window.currentNews[index]) return;
+        const noticia = window.currentNews[index];
+        const textoCompleto = `${noticia.titular}. ${noticia.resumen || ''}. ${noticia.articulo}`;
+        descargarTextoComoMP3(textoCompleto, noticia.medio, noticia.fechaArticulo, noticia.titular);
+      }
+
+      function descargarNoticiaConsolidadaMP3(index) {
+        if (!window.consolidatedNews || !window.consolidatedNews[index]) return;
+        const noticia = window.consolidatedNews[index];
+        const textoCompleto = `${noticia.titular}. ${noticia.resumen || ''}. ${noticia.articulo}`;
+        descargarTextoComoMP3(textoCompleto, noticia.medio, noticia.fechaArticulo, noticia.titular);
+      }
+
+      function descargarTodoElResumenMP3() {
+        if (!window.consolidatedNews || window.consolidatedNews.length === 0) return;
+        
+        const textoConsolidado = window.consolidatedNews.map((n) => {
+          const medioLabel = n.medio || 'Medio Desconocido';
+          return `En ${medioLabel}. ${n.titular}. ${n.resumen || n.articulo.slice(0, 150) + '...'}`;
+        }).join('\n\n');
+
+        // Nombre de archivo: "Resumen de Portadas - DD-MM-YYYY"
+        const hoy = new Date();
+        const fechaStr = `${hoy.getDate().toString().padStart(2, '0')}-${(hoy.getMonth() + 1).toString().padStart(2, '0')}-${hoy.getFullYear()}`;
+
+        descargarTextoComoMP3(textoConsolidado, 'Resumen de Portadas', fechaStr, 'Consolidado');
       }
     </script>
   </body>

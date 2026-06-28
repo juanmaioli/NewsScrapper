@@ -16,3 +16,6 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=8053
+      - KOKORO_API_URL=http://host.docker.internal:8880/v1/audio/speech
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

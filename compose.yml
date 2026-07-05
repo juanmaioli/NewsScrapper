@@ -7,15 +7,21 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '0.5'
-          memory: 512M
+          cpus: '2'
+          memory: 2G
     volumes:
       - ./public/json:/app/public/json
+      - ./public/index.html:/app/public/index.html
+      - ./server.js:/app/server.js
       - ./ssl:/app/ssl
     restart: always
     environment:
       - NODE_ENV=production
       - PORT=8053
-      - KOKORO_API_URL=http://host.docker.internal:8880/v1/audio/speech
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+      - KOKORO_API_URL=http://kokoro-tts:8880/v1/audio/speech
+    networks:
+      - kokoro-network
+
+networks:
+  kokoro-network:
+    external: true

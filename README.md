@@ -57,9 +57,13 @@ docker compose up -d
 Si preferís usar Docker para una experiencia más aislada y segura, simplemente ejecutá:
 
 ```bash
+# Asegurarse de que la red externa de Kokoro esté creada
+docker network create kokoro-network
+
+# Levantar el contenedor
 docker compose up -d --build
 ```
-*El contenedor se configurará automáticamente para resolver la IP del host y comunicarse con el servicio de Kokoro a través de la red local.*
+*El contenedor se conectará a la red externa `kokoro-network` para comunicarse directamente con el servicio de Kokoro (`kokoro-tts`) de manera segura y eficiente.*
 
 ---
 

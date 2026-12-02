@@ -28,7 +28,7 @@
 
 ## 🛠️ Instalación y Configuración
 
-Sigue estos pasos para poner en marcha tu propia instancia de NewsScrapper y el motor de voz de IA:
+Seguí estos pasos para poner en marcha tu propia instancia de NewsScrapper y el motor de voz de IA:
 
 ### 1. Iniciar el Motor de Voz Kokoro 82M 🎙️
 Para habilitar la síntesis de voz hiperrealista, debés levantar el contenedor de la API de Kokoro en el puerto `8880`:
@@ -46,11 +46,11 @@ docker compose up -d
 #### Opción A: Ejecución Local (Node.js)
 1. **Instalar dependencias:**
    ```bash
-   npm install
+   pnpm install
    ```
 2. **Iniciar el servidor:**
    ```bash
-   npm start
+   pnpm start
    ```
 
 #### Opción B: Ejecución en Docker (Recomendado) 🐳
@@ -69,7 +69,7 @@ docker compose up -d --build
 
 ## 🌐 Guía de Uso
 
-Una vez iniciado el servidor, puedes acceder a la aplicación en:
+Una vez iniciado el servidor, podés acceder a la aplicación en:
 
 - 🟢 **HTTP:** [http://localhost:8053](http://localhost:8053)
 - 🔵 **HTTPS:** [https://localhost:8053](https://localhost:8053) *(Requiere configuración previa en `/ssl`)*
@@ -92,7 +92,7 @@ El código está organizado de forma modular para facilitar su mantenimiento:
 
 ## 🤝 Contribuciones
 
-Si deseas mejorar los scrapers existentes o añadir nuevos medios, ¡tus aportes son bienvenidos!
+Si querés mejorar los scrapers existentes o añadir nuevos medios, ¡tus aportes son bienvenidos!
 
 ---
 

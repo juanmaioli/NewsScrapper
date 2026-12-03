@@ -84,6 +84,7 @@ Simplemente seleccioná tu medio preferido en el menú desplegable. El visualiza
 El código está organizado de forma modular para facilitar su mantenimiento:
 
 - 📂 `server.js`: Núcleo del servidor Express (Gestión de Scraping, API Proxy y Descarga de TTS).
+- 📂 `moonshineService.js`: Módulo de síntesis de voz (TTS) con Moonshine Voice para voces Kokoro y Piper en español.
 - 📂 `/medios`: Módulos especializados de scraping para cada diario argentino.
 - 📂 `/public`: Frontend estático, recursos visuales y almacenamiento de datos JSON.
 - 📂 `/ssl`: Directorio para certificados de seguridad.
